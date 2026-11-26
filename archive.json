@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-11-22T04:29:16.114899+00:00",
+  "timestamp": "2026-11-26T06:17:57.595662+00:00",
   "repo": "mirjak/draft-audit-architecture",
   "labels": [
     {
@@ -638,7 +638,7 @@
       "labels": [],
       "body": "These questions came up in the charter discussion of mirjak/audit-bof-preparation#53, which now makes explicit that the architecture might describe what verification of audit information can establish, under what assumptions, and with what limitations. Sections 4.2 and 8 of [-01](https://datatracker.ietf.org/doc/html/draft-kuehlewind-audit-architecture-01) already discuss this, and #30 and #31 raise narrower cases. The question here is broader: which of these limits the architecture should describe, which individual specifications or profiles should state, and which can only be assessed in a particular deployment. Recorded for further discussion; no charter text is proposed.\n\n1. Should each data model, protocol, or profile state what its audit information does not establish on its own? [Nancy Sahu proposed this for data model documents, as a review question while they are written](https://mailarchive.ietf.org/arch/msg/audit/BfP78zZxU1vN0r6tToIafOHc_Dc/).\n\n2. What does a reader need to know about who asserts the information, where it was produced or observed, and who controlled that?\n\n3. Where a specification defines or reuses a verification procedure, should it state what a successful result establishes and what it relies on? For example, in SCITT, registration does not establish that a statement is true ([RFC 9943, Section 9.2](https://www.rfc-editor.org/rfc/rfc9943.html#section-9.2)).\n\nRelated: #30, #31, mirjak/audit-bof-preparation#5, mirjak/audit-bof-preparation#24.",
       "createdAt": "2026-09-17T15:48:25Z",
-      "updatedAt": "2026-09-18T23:46:05Z",
+      "updatedAt": "2026-11-24T18:23:32Z",
       "closedAt": null,
       "comments": [
         {
@@ -647,6 +647,13 @@
           "body": "A concrete proposal for this issue, as one paragraph at the end of Section 4.2. It follows the paragraph that says attestation and transparency answer different questions.\n\nProposed text:\n\n> A separate question is \"did the recorded action take place as described?\", and neither attestation nor transparency answers it on its own. The answer depends on how the action was observed or how the record is otherwise bound to it, at which boundary, and by whom; independent Service-side records (Section 8) can provide such a basis. Where a record is produced by the entity whose behaviour it describes, or by a component operated by the same party, verifying its origin, integrity, registration, and producing environment does not by itself answer that question (compare Section 9.2 of the SCITT architecture on the accuracy of Statements).\n\nThe Introduction asks whether recorded actions \"faithfully represent what the agent actually did\". Section 4.2 says what attestation and transparency each establish about a record, while Section 4.3 asks the Auditor to determine whether recorded behaviour matched intent and authorization. The proposed text makes explicit that what is established about a record and whether the recorded action took place are separate questions.\n\nI put it in 4.2 because it continues the distinction already made there. Would you rather keep limitations together in Section 8?\n",
           "createdAt": "2026-09-18T23:10:19Z",
           "updatedAt": "2026-09-18T23:46:05Z"
+        },
+        {
+          "author": "andreysparish",
+          "authorAssociation": "NONE",
+          "body": "+1 to the paragraph. I would keep it in 4.2: it continues the attestation/transparency distinction right above it. Section 8 could point back to it in one line, for readers who look for limits there.\n\nOne more question is also separate, and could follow in the same paragraph:\n\n> Another separate question is \"are these all the records?\". Verifying the records one holds says nothing about an action that was never recorded or a record that was never registered, and a hash-chained log with its last records removed still verifies unless its latest head was kept or registered outside the log.\n\nWe hit this in draft-sparysh-pala-audit. Its verifier answers three questions separately: is what I hold intact, is it all of it, and did it exist by time T. It must not report them as one \"ok\", because a log cut at the end still links perfectly ([Section 9 of -02](https://datatracker.ietf.org/doc/html/draft-sparysh-pala-audit-02#section-9)).\n\nOn question 1, +1. We state this per mechanism: Section 7 has a \"Does not prove\" column ([-02, Section 7](https://datatracker.ietf.org/doc/html/draft-sparysh-pala-audit-02#section-7)), and the user docs have a plain-language table ([START-HERE](https://github.com/Assault-Consulting/Palimpsests/blob/a48cb288dc6134f5e8a905767716100132f09074/docs/START-HERE.md#what-the-chain-proves-in-one-table)).\n",
+          "createdAt": "2026-11-24T18:23:32Z",
+          "updatedAt": "2026-11-24T18:23:32Z"
         }
       ]
     },
@@ -711,6 +718,22 @@
       "body": "Following Mirja's suggestion on the AUDIT list (thread \"Should we add an explicit list of out-of-scope items to the charter?\", 20 October) to note in the architecture that a central trust anchor is not needed.\n\nThe Security Considerations already say that neither a single Verifier nor a single Transparency Service is assumed sufficient, and WI-3 asks for receipts that Auditors can verify independently of any single Transparency Service. Two points could make this concrete.\n\n1. **Time.** A receipt bounds a record's existence by the Transparency Service's own clock. An Auditor that does not trust that clock needs an upper bound from another source, such as a second Transparency Service or an RFC 3161 time-stamping authority. A lower bound (\"not created before\") needs something else: the record includes a value that could not be known earlier, such as a recent signed tree head.\n2. **Split view.** The Transparency Log section says that no Auditor with read access can be presented with an inconsistent view of the history. That holds only if parties other than the Transparency Service compare its signed tree heads over time: Auditors checking consistency proofs, or independent witnesses that cosign tree heads. The draft does not name the witness role yet.\n\nProposed text, for Security Considerations after the paragraph on multiple Transparency Services:\n\n> No central trust anchor is assumed. A record carries its own proof of registration and its time evidence, and an Auditor can accept more than one Transparency Service or time source. A receipt bounds the existence of a record by the Transparency Service's own clock. An Auditor that does not trust that clock relies on an additional source, such as a second Transparency Service or an RFC 3161 time-stamping authority. A record that needs a lower bound on its creation time includes a value that could not be known earlier, such as a recent signed tree head. Non-equivocation depends on parties other than the Transparency Service comparing its signed tree heads over time, for example Auditors checking consistency proofs or independent witnesses that cosign tree heads.\n\nFor reference, we operate an independent witness of this kind for the TRACE registry checkpoint chain, with receipts in the SCITT COSE receipt profile: https://github.com/agentrust-io/trace-registry/pull/143\n",
       "createdAt": "2026-10-20T07:46:13Z",
       "updatedAt": "2026-10-20T07:46:13Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 38,
+      "id": "I_kwDOShPbiM8AAAABiCejOg",
+      "title": "Section 5: an append-only delegation set needs a way to show a missing record",
+      "url": "https://github.com/mirjak/draft-audit-architecture/issues/38",
+      "state": "OPEN",
+      "author": "astrogilda",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "The draft says that across the delegation chain \"the delegation record set remains append-only, meaning no actor removes or reorders prior actors\" ([line 362](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L362)). The records come from different parties and sit in different Audit Stores, so I cannot find the check that lets an Auditor check this. A set with one record withheld looks the same as a complete set.\n\nOne mechanism works offline. Each producer numbers its records in a series signed under one key, with consecutive numbers starting at 1 and none used twice. An Auditor holding record 5 and not record 3 can then name record 3 as issued and not received. A gap after the highest number held stays invisible until a later record arrives, so a profile that needs the tail bounded asks for a record within a stated interval. draft-gilda-audit-agent-audit-record-04 specifies this as `sequence` ([Section 5.10](https://datatracker.ietf.org/doc/html/draft-gilda-audit-agent-audit-record-04#section-5.10)), with vectors SQ1 to SQ5.\n\nI propose replacing \"remains append-only\" with \"is append-only per producer, and a profile that requires an Auditor to detect a removed record defines how each producer numbers or chains its records\".\n\nCase A.1 of [draft-sergeev-audit-task-requirements](https://github.com/MikhailSergeev369/draft-audit-task-requirements) (records 101, 102, 104 and 105, with 103 missing) shows the same gap from the Auditor's side.\n",
+      "createdAt": "2026-11-24T10:01:17Z",
+      "updatedAt": "2026-11-24T10:01:17Z",
       "closedAt": null,
       "comments": []
     }
