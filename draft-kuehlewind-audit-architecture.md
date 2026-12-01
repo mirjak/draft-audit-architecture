@@ -315,7 +315,7 @@ Remote Attestation is the architecture's principal candidate for producing recor
 RATS {{-rats-arch}} is the canonical instance.
 
 The Transparency Log binds a record to an append-only, non-equivocating statement sequence.
-Once a Transparency Log has issued a receipt for a signed statement, the record's existence and content at registration time can no longer be denied, and no Auditor with read access can be presented with an inconsistent view of the history.
+Once a Transparency Log has issued a receipt for a signed statement, the record's existence and content at registration time can no longer be denied, and an inconsistent view of the history presented to different Auditors becomes detectable once they compare signed tree heads (see {{secconsec}}).
 Transparency is the architecture's principal mechanism for producing records that are non-repudiable in this sense.
 SCITT {{-scitt-arch}} is the canonical instance.
 
@@ -549,6 +549,18 @@ consequential actions, by registration with a Transparency Service.
 Third, neither a single Verifier nor a single Transparency Service is assumed sufficient: a deployment that requires defence against
 compromise of either re-appraises Evidence against independent Reference Values and Endorsements, registers records to multiple
 Transparency Services, and verifies mutual consistency in each case.
+
+Fourth, a Receipt bounds the time of registration only by the clock of the Transparency Service that issued it.
+An Auditor that does not rely on that clock needs an upper bound from an independent source, such as a second Transparency Service or a time-stamping authority.
+A lower bound needs a value in the registered statement that could not have been known earlier, such as a recent signed tree head of another log.
+
+Fifth, non-equivocation is not a property a Transparency Service can show about itself.
+A split view is detected only when parties other than the Transparency Service keep its signed tree heads and verify consistency proofs between them.
+Auditors can do this among themselves, or independent witnesses can cosign tree heads; this document does not yet define a witness role.
+None of this requires a trust anchor that is common to all deployments.
+
+Sixth, registration shows that a registered record existed, not that every relevant record was registered.
+An Auditor detects an omitted record only by comparing against records produced by another role for the same interaction.
 
 The architecture does *not* solve the case of an adversarial Service that refuses to record what happened at its boundary, nor the case of operator collusion across all roles, nor the alignment of the model behind the Agent.
 
