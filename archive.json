@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-11-26T06:17:57.595662+00:00",
+  "timestamp": "2026-12-01T13:31:15.550095+00:00",
   "repo": "mirjak/draft-audit-architecture",
   "labels": [
     {
@@ -736,6 +736,38 @@
       "updatedAt": "2026-11-24T10:01:17Z",
       "closedAt": null,
       "comments": []
+    },
+    {
+      "number": 39,
+      "id": "I_kwDOShPbiM8AAAABjegU0g",
+      "title": "WI-1-1: nested act claims are one issuer's statement, not a cryptographic chain",
+      "url": "https://github.com/mirjak/draft-audit-architecture/issues/39",
+      "state": "OPEN",
+      "author": "astrogilda",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "WI-1-1 calls the nested `act` claim of RFC 8693 a \"Cryptographic Delegation Chain\" ([line 384](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L384)), and the Action Record example says \"the cryptographic chain lives in the authorizing token\" ([line 489](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L489)). RFC 8693 Section 4.1 says this about the prior actors: they are \"informational only and are not to be considered in access control decisions.\"\n\nThe authorization server that performed the last exchange issues the nested claims under one signature. What each earlier actor authorized is not in them, so a record built on them carries only the last issuer's trust for the earlier steps.\n\nI propose this text for WI-1-1: call the nested `act` form the token-carried delegation history and say that the issuing authorization server asserts it. Keep \"cryptographic\" for a chain where each delegator signs its own step, which signed Delegation Records would give.\n",
+      "createdAt": "2026-11-29T06:37:39Z",
+      "updatedAt": "2026-11-29T06:37:39Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 40,
+      "id": "I_kwDOShPbiM8AAAABjhCUZA",
+      "title": "Section 5: which record type carries a per-request decision, including a deny?",
+      "url": "https://github.com/mirjak/draft-audit-architecture/issues/40",
+      "state": "OPEN",
+      "author": "astrogilda",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "Section 5 places Action Records \"at the boundary where the action took effect\" ([line 352](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L352)) and gives Authorization Transition Records the changes in permission state ([line 365](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L365)). It also mentions human-in-the-loop refusals ([line 349](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L349)), but it does not say which record type carries a per-request decision beside the observed effect. A deny that is enforced prevents the requested effect and need not change permission state. The proposed charter lists declined actions among the things to audit, so I think the four types need a place for them.\n\nThe case an Auditor most needs is a denied action that occurred anyway. When one record carries both the decision and the observed effect, a deny beside an observed effect shows as a mismatch in that record.\n\nI propose that an Action Record carries the decision reported at the boundary (permit, deny, permit with conditions) beside the effect observed, and a record with a deny and an observed effect is well formed. draft-gilda-audit-agent-audit-record-04 derives an agreement value from the decision and the effect ([Section 5.3](https://datatracker.ietf.org/doc/html/draft-gilda-audit-agent-audit-record-04#section-5.3), Table 2), which separates a permit that was never used from a deny that leaked. Vectors D1 to D3 and A9 in https://github.com/probityai/agent-evidence-vectors test it.\n\nThis complements [#30](https://github.com/mirjak/draft-audit-architecture/issues/30).\n",
+      "createdAt": "2026-11-29T11:57:53Z",
+      "updatedAt": "2026-11-29T11:57:53Z",
+      "closedAt": null,
+      "comments": []
     }
   ],
   "pulls": [
@@ -1235,6 +1267,32 @@
           "updatedAt": "2026-10-10T02:26:09Z"
         }
       ],
+      "reviews": []
+    },
+    {
+      "number": 41,
+      "id": "PR_kwDOShPbiM8AAAABTJ37FQ",
+      "title": "Security Considerations: time bounds, split-view detection, omitted records",
+      "url": "https://github.com/mirjak/draft-audit-architecture/pull/41",
+      "state": "OPEN",
+      "author": "ogasurfproject-jpg",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "Closes #37.\n\nThis turns #37 into text, as Mirja suggested on the list in October when the charter PR was narrowed.\n\nIt adds three short paragraphs to Security Considerations and softens one sentence in the Roles section.\n\nThe time paragraph says that a Receipt carries the Transparency Service's own clock. An Auditor that does not rely on that clock needs an upper bound from somewhere else, and a lower bound needs a value that could not have been known earlier.\n\nThe split-view paragraph says that a log cannot show non-equivocation about itself. Somebody else has to keep its signed tree heads and check consistency between them. The draft has no witness role yet, and this text only says so. It does not define one.\n\nThe last paragraph says that registration shows a record existed, not that every record was registered. This is the point that was taken out of the charter PR in November.\n\nThe sentence in the Roles section said that no Auditor can be shown an inconsistent view. I changed it to say that an inconsistent view becomes detectable once Auditors compare tree heads, which is what the mechanism gives.\n\nNone of the new text names a product, a registry, or a trust anchor. I am happy to cut it down further or move it to wherever you prefer.\n\nFor context only: I run an independent witness for a public checkpoint chain and a small daily ledger, and these three gaps are the ones I had to close in practice.\n",
+      "createdAt": "2026-12-01T06:30:04Z",
+      "updatedAt": "2026-12-01T06:30:04Z",
+      "baseRepository": "mirjak/draft-audit-architecture",
+      "baseRefName": "main",
+      "baseRefOid": "2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6",
+      "headRepository": "ogasurfproject-jpg/draft-audit-architecture",
+      "headRefName": "sec-time-splitview",
+      "headRefOid": "ba4490f737e516d3feeb59715c5cf126cf842dd6",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
       "reviews": []
     }
   ]
