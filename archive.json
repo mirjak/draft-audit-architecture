@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-01T13:31:15.550095+00:00",
+  "timestamp": "2026-12-06T05:12:31.005483+00:00",
   "repo": "mirjak/draft-audit-architecture",
   "labels": [
     {
@@ -766,6 +766,54 @@
       "body": "Section 5 places Action Records \"at the boundary where the action took effect\" ([line 352](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L352)) and gives Authorization Transition Records the changes in permission state ([line 365](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L365)). It also mentions human-in-the-loop refusals ([line 349](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L349)), but it does not say which record type carries a per-request decision beside the observed effect. A deny that is enforced prevents the requested effect and need not change permission state. The proposed charter lists declined actions among the things to audit, so I think the four types need a place for them.\n\nThe case an Auditor most needs is a denied action that occurred anyway. When one record carries both the decision and the observed effect, a deny beside an observed effect shows as a mismatch in that record.\n\nI propose that an Action Record carries the decision reported at the boundary (permit, deny, permit with conditions) beside the effect observed, and a record with a deny and an observed effect is well formed. draft-gilda-audit-agent-audit-record-04 derives an agreement value from the decision and the effect ([Section 5.3](https://datatracker.ietf.org/doc/html/draft-gilda-audit-agent-audit-record-04#section-5.3), Table 2), which separates a permit that was never used from a deny that leaked. Vectors D1 to D3 and A9 in https://github.com/probityai/agent-evidence-vectors test it.\n\nThis complements [#30](https://github.com/mirjak/draft-audit-architecture/issues/30).\n",
       "createdAt": "2026-11-29T11:57:53Z",
       "updatedAt": "2026-11-29T11:57:53Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 42,
+      "id": "I_kwDOShPbiM8AAAABlELMWg",
+      "title": "Section 5: how an Action Record says that Evidence is absent",
+      "url": "https://github.com/mirjak/draft-audit-architecture/issues/42",
+      "state": "OPEN",
+      "author": "astrogilda",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "The text of -01 says an Action Record may carry Evidence, an Attestation Result or a reference to either, and that when Evidence is unavailable its absence \"is itself an audit-relevant fact and can be recorded\" ([line 354](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L354)). I agree, and I think an Auditor can check it once the sentence takes one more step.\n\nRelated: #30 and #35.\n\nAs written, a record that leaves Evidence out reads the same as one whose producer tried and failed, and the same as one where Evidence is not applicable, so the bytes of the record do not tell the three cases apart.\n\nI propose adding after the quoted sentence:\n\n> A record that carries no Evidence, no Attestation Result and no reference to either states which of these holds: Evidence was not attempted, was attempted and not obtained, or does not apply under the record's profile. A record that says nothing about Evidence is not read as any of the three.\n\ndraft-gilda-audit-agent-audit-record-04 does this for decision inputs: `evaluation.status` is evaluated or not-evaluated, and each input records when its last value was produced, or none ([Section 5.4](https://datatracker.ietf.org/doc/html/draft-gilda-audit-agent-audit-record-04#section-5.4)). Vectors A10 and EV1 to EV13 in https://github.com/probityai/agent-evidence-vectors test each state.\n",
+      "createdAt": "2026-12-04T01:29:57Z",
+      "updatedAt": "2026-12-04T01:29:57Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 43,
+      "id": "I_kwDOShPbiM8AAAABlEL0OA",
+      "title": "Authorization Transition Records: when a change is issued and when it is enforced",
+      "url": "https://github.com/mirjak/draft-audit-architecture/issues/43",
+      "state": "OPEN",
+      "author": "astrogilda",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "-01 says \"the ordered sequence of Authorization Transition Records of a run reconstructs the authorization in force at any point within it\" ([line 368](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L368)). Ordering and enforcement time both stop that holding as written.\n\nOrdering: Authorization Transition Records come from different producers with different clocks, and RFC 9943 Section 9.1 says that \"Unless advertised in the TS Registration Policy, the Relying Party cannot assume that the ordering of Signed Statements in the VDS matches the ordering of their issuance\".\n\nEnforcement: a revocation recorded at its authority does not tell an Auditor when each Service stopped accepting the old grant, or whether work already in flight committed afterwards. To ask \"was this action authorized when it ran\", an Auditor needs the time the decision point enforced the change beside the time it was issued.\n\nRelated: #15.\n\nI propose two things for WI-1-4: that it define how records from different producers are ordered, and that each record carry the time the change was issued and the time it was enforced, naming the clock each comes from. draft-gilda-audit-agent-audit-record-04 carries `signalReceivedAt`, when the decision point received the revocation signal, and `enforcedAt` ([its revocation section](https://datatracker.ietf.org/doc/html/draft-gilda-audit-agent-audit-record-04#section-6.6)); the issuance time comes from the authority's record, and draft-gilda-audit-restoration-evidence-01 reports commits made after a revocation at one sink ([its sink report](https://datatracker.ietf.org/doc/html/draft-gilda-audit-restoration-evidence-01#section-5.5)).\n",
+      "createdAt": "2026-12-04T01:30:44Z",
+      "updatedAt": "2026-12-04T01:30:44Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 44,
+      "id": "I_kwDOShPbiM8AAAABlEMfPg",
+      "title": "Terms in -01 that are used without a definition",
+      "url": "https://github.com/mirjak/draft-audit-architecture/issues/44",
+      "state": "OPEN",
+      "author": "astrogilda",
+      "authorAssociation": "NONE",
+      "assignees": [],
+      "labels": [],
+      "body": "A few terms in -01 are used as if defined, and a reader cannot pin them down. [#31](https://github.com/mirjak/draft-audit-architecture/issues/31) already asks about the Audit Recorder.\n\n\"Consequential records\" ([line 373](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L373)) are the ones that must be attested and registered, but nothing says which records they are, and \"or as soon as network conditions permit\" leaves no point at which a missing registration is a fault.\n\nSection 3 says a User generates Interaction Records (\"are generated by the User\", [line 222](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L222)), while Section 5 has them capture model responses and agent-to-agent dialogue, which a User does not produce. Figure 2 labels \"Agent Records\", where the text says Action and Delegation Records.\n\nWI-6 refers to \"the SC-2 tracing chain\" ([line 412](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L412)), a name from before the work items were renumbered; I read it as WI-1-1. Audit Context, Principal and Audit Consumer are capitalised as terms, and no terminology section defines them.\n\nI propose adding a terminology section that defines Consequential records, Audit Context, Principal and Audit Consumer, saying by when a consequential record must be registered, and correcting the User, Figure 2 and SC-2 references above.\n",
+      "createdAt": "2026-12-04T01:31:40Z",
+      "updatedAt": "2026-12-04T01:31:40Z",
       "closedAt": null,
       "comments": []
     }
