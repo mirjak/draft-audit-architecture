@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-06T05:12:31.005483+00:00",
+  "timestamp": "2026-12-08T09:18:31.895381+00:00",
   "repo": "mirjak/draft-audit-architecture",
   "labels": [
     {
@@ -797,9 +797,59 @@
       "labels": [],
       "body": "-01 says \"the ordered sequence of Authorization Transition Records of a run reconstructs the authorization in force at any point within it\" ([line 368](https://github.com/mirjak/draft-audit-architecture/blob/2ab1e6c57e18285e2e9d99f1d82ba7e99c50ffd6/draft-kuehlewind-audit-architecture.md#L368)). Ordering and enforcement time both stop that holding as written.\n\nOrdering: Authorization Transition Records come from different producers with different clocks, and RFC 9943 Section 9.1 says that \"Unless advertised in the TS Registration Policy, the Relying Party cannot assume that the ordering of Signed Statements in the VDS matches the ordering of their issuance\".\n\nEnforcement: a revocation recorded at its authority does not tell an Auditor when each Service stopped accepting the old grant, or whether work already in flight committed afterwards. To ask \"was this action authorized when it ran\", an Auditor needs the time the decision point enforced the change beside the time it was issued.\n\nRelated: #15.\n\nI propose two things for WI-1-4: that it define how records from different producers are ordered, and that each record carry the time the change was issued and the time it was enforced, naming the clock each comes from. draft-gilda-audit-agent-audit-record-04 carries `signalReceivedAt`, when the decision point received the revocation signal, and `enforcedAt` ([its revocation section](https://datatracker.ietf.org/doc/html/draft-gilda-audit-agent-audit-record-04#section-6.6)); the issuance time comes from the authority's record, and draft-gilda-audit-restoration-evidence-01 reports commits made after a revocation at one sink ([its sink report](https://datatracker.ietf.org/doc/html/draft-gilda-audit-restoration-evidence-01#section-5.5)).\n",
       "createdAt": "2026-12-04T01:30:44Z",
-      "updatedAt": "2026-12-04T01:30:44Z",
+      "updatedAt": "2026-12-07T12:47:26Z",
       "closedAt": null,
-      "comments": []
+      "comments": [
+        {
+          "author": "arjun2075",
+          "authorAssociation": "NONE",
+          "body": "A worked payments case that bears on both points here, in case it\nis useful for WI-1-4.\n\nSetting: an agent pays a supplier by bank transfer. The payer has\napproved a destination account, and approvals are revised over\ntime. An auditor asks which approval was in force for one payment.\n\nThree things changed the answer in testing.\n\n1. The reference moment. The bank accepts the order at 10:02 and\nbooks it at 10:05. A revision effective at 10:03 does not govern\nif \"in force\" is judged at acceptance, and does if it is judged at\nbooking. The record needs to say which event's time is the\nreference, and who attests that time.\n\n2. Issued against effective. A revision the bank already held at\nacceptance, with a later effective time, must not govern. So the\nauditor needs both the effective time the issuer asserts and\nevidence of what the enforcing party held at the reference moment.\nThat matches the two-times split proposed on the list.\n\n3. Edge rules. Equal effective times; a higher-numbered revision\nwith an earlier effective time; the same instant written with two\noffsets; and two records of one type for one execution. Each gave\na wrong or order-dependent verdict until a rule was written for\nit. Two of these were found by an independent tester.\n\nThe cases are reproducible, with expected outputs fixed before the\ncode: https://github.com/agorail-labs/destination-binding-verifier\n(v0.5.1). The bank's records and the approval records there are\nsimulated; the payment mandates come from AP2's SDK.",
+          "createdAt": "2026-12-06T09:45:48Z",
+          "updatedAt": "2026-12-06T09:45:48Z"
+        },
+        {
+          "author": "astrogilda",
+          "authorAssociation": "NONE",
+          "body": "Thanks, Arjun! The payment example makes the distinction much clearer.\nThe same payment can be judged against a different approval depending\non whether the policy uses acceptance or booking. And even once we\npick that event, we still need to know which approvals the bank had on\nfile at the time. I think this would make a good worked example for\nWI-1-4.\n",
+          "createdAt": "2026-12-06T19:34:18Z",
+          "updatedAt": "2026-12-06T19:34:18Z"
+        },
+        {
+          "author": "arjun2075",
+          "authorAssociation": "NONE",
+          "body": "Thanks. Happy to write it up for WI-1-4.\n\nI can put it in the form the draft's examples use: the approval revisions as authorization transition records, the bank's acceptance and booking as the two candidate reference events, and the two readings side by side with the rule each one needs.\n\n@mirjak would a pull request adding that as a worked example be useful, or would you rather it stay in this issue for now?\n\nOne small thing for the record-format corpus, separately: the agent-audit-record vectors all write times with \"Z\", so none has the same instant written with two offsets, though the reader tests cover it. I can contribute a vector for that if it would help.",
+          "createdAt": "2026-12-07T02:14:36Z",
+          "updatedAt": "2026-12-07T02:14:36Z"
+        },
+        {
+          "author": "mirjak",
+          "authorAssociation": "OWNER",
+          "body": "No, we don't need such examples in the charter text.",
+          "createdAt": "2026-12-07T10:05:57Z",
+          "updatedAt": "2026-12-07T10:05:57Z"
+        },
+        {
+          "author": "mirjak",
+          "authorAssociation": "OWNER",
+          "body": "I sorry this is the architecture repo, not the charter repo. However, we don't need more examples. We need to revise and narrow the scope (of the charter) first based on the BoF discussion. Afterwards we will also revise the architecture accordingly. ",
+          "createdAt": "2026-12-07T10:08:08Z",
+          "updatedAt": "2026-12-07T10:08:08Z"
+        },
+        {
+          "author": "arjun2075",
+          "authorAssociation": "NONE",
+          "body": "I've written this case up as an individual draft:\nhttps://datatracker.ietf.org/doc/draft-garg-audit-authorization-in-force/\n\nIt defines the claim being evaluated: whether the booked\ndestination corresponds to the approval selected at a named\nreference event. It shows five items of information that the\nevaluation depends on, using pairs of evidence sets that cannot be\ntold apart, and three places where a rule has to be stated. It\nalso says what it does not show: that the selected approval was\napplied.\n\nThe cases run from\nhttps://github.com/agorail-labs/destination-binding-verifier/tree/v0.6.0\n(directory \"necessity\").\n\n@mirjak happy to turn any part of it into a pull request if that\nis useful.",
+          "createdAt": "2026-12-07T10:52:46Z",
+          "updatedAt": "2026-12-07T10:52:46Z"
+        },
+        {
+          "author": "arjun2075",
+          "authorAssociation": "NONE",
+          "body": "Understood, thanks. I won't send a pull request. The draft is\nthere as a standalone reference if it is useful once the charter\nand architecture are revised.",
+          "createdAt": "2026-12-07T12:47:26Z",
+          "updatedAt": "2026-12-07T12:47:26Z"
+        }
+      ]
     },
     {
       "number": 44,
